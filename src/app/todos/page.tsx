@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
+import { measureDatabase } from "@/lib/measure-database";
 import { prisma } from "@/lib/prisma";
 import AddTodoForm from "./AddTodoForm";
 import TodoList from "./TodoList";
@@ -9,10 +11,14 @@ export const metadata = {
 };
 
 async function getTodosData() {
+  await connection();
+
   try {
-    return await prisma.todo.findMany({
-      orderBy: { createdAt: "desc" },
-    });
+    return await measureDatabase("findMany", () =>
+      prisma.todo.findMany({
+        orderBy: { createdAt: "desc" },
+      }),
+    );
   } catch (error) {
     console.error("Database connection error:", error);
     return null;
