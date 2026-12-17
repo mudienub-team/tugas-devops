@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Docker container metrics
+  - job_name: cadvisor
+    static_configs:
+      - targets:
+          - cadvisor:8080
+
+  # Next.js application metrics
+  - job_name: nextjs
+    metrics_path: /api/metrics
+    static_configs:
+      - targets:
+          - tugas-devops-app:3000
+
+  # MySQL metrics
+  - job_name: mysql
+    static_configs:
+      - targets:
+          - mysqld-exporter:9104

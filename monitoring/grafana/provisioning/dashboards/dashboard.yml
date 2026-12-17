@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: Tugas DevOps Dashboards
+    orgId: 1
+    folder: Tugas DevOps
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
