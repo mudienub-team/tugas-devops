@@ -1,20 +1,31 @@
+# Docker Compose stack for the tugas-devops project.
+#
+# Layout:
+#   docker/db/Dockerfile   -> tugas-devops-db  (MySQL + init.sql)
+#   docker/app/Dockerfile  -> tugas-devops-app (Next.js app)
+#
+# Configuration comes from .env.
+
+name: tugas-devops
+
 services:
-  db:
+  # ---------- Database ----------
+  tugas-devops-db:
     build:
-      context: ./docker
+      context: ./docker/db
       dockerfile: Dockerfile
-    image: tugas-devops-db:${APP_VERSION:?APP_VERSION belum di-set, jalankan lewat npm run docker:up}
+    image: tugas-devops-db:${APP_VERSION:-latest}
     container_name: tugas-devops-db
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD belum di-set di .env}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:?MYSQL_DATABASE belum di-set di .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is not set in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?MYSQL_DATABASE is not set in .env}
     ports:
       - "${DB_PORT}:3306"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - tugas-devops-mysql-data:/var/lib/mysql
     healthcheck:
-      # $$ supaya diekspansi di dalam container, bukan oleh compose
+      # "$$" is expanded inside the container, not by compose
       test:
         [
           "CMD-SHELL",
@@ -25,16 +36,17 @@ services:
       retries: 5
       start_period: 20s
     networks:
-      - app-network
+      - tugas-devops-network
 
-  app:
+  # ---------- Application ----------
+  tugas-devops-app:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: docker/app/Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION}
+        APP_VERSION: ${APP_VERSION:-latest}
         DATABASE_URL: ${DATABASE_URL}
-    image: tugas-devops-app:${APP_VERSION}
+    image: tugas-devops-app:${APP_VERSION:-latest}
     container_name: tugas-devops-app
     restart: always
     ports:
@@ -43,17 +55,19 @@ services:
       NODE_ENV: ${NODE_ENV}
       PORT: ${APP_PORT}
       HOSTNAME: ${APP_HOSTNAME}
-      # Di dalam jaringan compose host database adalah nama service "db"
-      DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD}@db:3306/${MYSQL_DATABASE}
+      # Inside the compose network the database host is the service name
+      DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD}@tugas-devops-db:3306/${MYSQL_DATABASE}
     depends_on:
-      db:
+      tugas-devops-db:
         condition: service_healthy
     networks:
-      - app-network
+      - tugas-devops-network
 
 volumes:
-  mysql_data:
+  tugas-devops-mysql-data:
+    name: tugas-devops-mysql-data
 
 networks:
-  app-network:
+  tugas-devops-network:
+    name: tugas-devops-network
     driver: bridge
